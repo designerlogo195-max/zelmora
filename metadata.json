@@ -1,0 +1,6 @@
+{
+  "name": "Zelmora",
+  "description": "Premium ladies fashion and luxury suits e-commerce store with real-time stock management, WhatsApp ordering, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

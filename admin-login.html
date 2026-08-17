@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zelmora &bull; Secure Admin Portal</title>
+    <!-- Noindex to protect admin URL from search crawlers -->
+    <meta name="robots" content="noindex, nofollow" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <link rel="stylesheet" href="/index.css" />
+
+    <style>
+      body {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }
+      .font-serif {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+      }
+    </style>
+  </head>
+  <body class="bg-stone-950 text-stone-100 min-h-screen flex items-center justify-center p-4">
+    
+    <div class="w-full max-w-md bg-stone-900 border border-stone-800 rounded-2xl p-8 shadow-2xl">
+      <!-- Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+          </svg>
+        </div>
+        <h1 class="text-3xl font-serif font-bold text-white tracking-widest uppercase">ZELMORA</h1>
+        <p class="text-xs text-amber-500 font-semibold uppercase tracking-[0.25em] mt-1">Management Portal</p>
+        <p class="text-xs text-stone-400 mt-2">Enter authorized credentials to access stock and order controls.</p>
+      </div>
+
+      <!-- Error Alert -->
+      <div id="login-error-alert" class="hidden mb-6 p-3.5 bg-rose-950/80 border border-rose-800 text-rose-200 text-xs rounded-xl text-center font-medium">
+        Invalid Admin Credentials
+      </div>
+
+      <!-- Login Form -->
+      <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4 text-xs">
+        <div>
+          <label class="block text-stone-300 font-semibold mb-1.5" for="admin-email">Admin Email Address</label>
+          <input 
+            type="email" 
+            id="admin-email" 
+            required 
+            placeholder="admin@zelmora.com" 
+            class="w-full px-4 py-3 rounded-xl bg-stone-800 border border-stone-700 text-white placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
+          />
+        </div>
+
+        <div>
+          <label class="block text-stone-300 font-semibold mb-1.5" for="admin-password">Secure Password</label>
+          <input 
+            type="password" 
+            id="admin-password" 
+            required 
+            placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" 
+            class="w-full px-4 py-3 rounded-xl bg-stone-800 border border-stone-700 text-white placeholder-stone-500 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
+          />
+        </div>
+
+        <button 
+          type="submit" 
+          id="login-submit-btn"
+          class="w-full mt-2 py-3.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-bold uppercase tracking-wider text-xs rounded-xl shadow-lg transition-all flex items-center justify-center cursor-pointer"
+        >
+          Sign In to Dashboard
+        </button>
+      </form>
+
+      <div class="mt-8 pt-6 border-t border-stone-800 text-center">
+        <a href="index.html" class="text-xs text-stone-500 hover:text-stone-300 transition-colors inline-flex items-center gap-1">
+          &larr; Return to Zelmora Storefront
+        </a>
+      </div>
+    </div>
+
+    <script>
+      const TOKEN_KEY = "zelmora_admin_token";
+
+      // Check if already authenticated
+      (async function checkExistingAuth() {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (token) {
+          try {
+            const res = await fetch("/api/admin/verify", {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+              window.location.href = "admin.html";
+            }
+          } catch (e) {}
+        }
+      })();
+
+      async function handleAdminLogin(e) {
+        e.preventDefault();
+        const email = document.getElementById("admin-email").value.trim();
+        const password = document.getElementById("admin-password").value;
+        const errorAlert = document.getElementById("login-error-alert");
+        const submitBtn = document.getElementById("login-submit-btn");
+
+        errorAlert.classList.add("hidden");
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Verifying...";
+
+        try {
+          const res = await fetch("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password })
+          });
+
+          const data = await res.json();
+
+          if (!res.ok || !data.token) {
+            errorAlert.innerText = "Invalid Admin Credentials";
+            errorAlert.classList.remove("hidden");
+            submitBtn.disabled = false;
+            submitBtn.innerText = "Sign In to Dashboard";
+            return;
+          }
+
+          // Save token & redirect to admin dashboard
+          localStorage.setItem(TOKEN_KEY, data.token);
+          window.location.href = "admin.html";
+
+        } catch (err) {
+          console.error("Login network error:", err);
+          errorAlert.innerText = "Connection error. Please try again.";
+          errorAlert.classList.remove("hidden");
+          submitBtn.disabled = false;
+          submitBtn.innerText = "Sign In to Dashboard";
+        }
+      }
+    </script>
+  </body>
+</html>
